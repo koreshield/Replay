@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed.
+Accepted. The deterministic engine milestone is implemented and tested. ADR-003 adds service deployment. Fresh model execution remains separate.
 
 ## Context
 
