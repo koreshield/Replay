@@ -19,6 +19,8 @@ The demo shows a vulnerable policy accepting an action originating in tool outpu
 
 ## Service and CLI
 
+The hosted API is at https://replay.koreshield.com. Data endpoints require an operator-issued API key; `/readyz` exposes readiness without credentials.
+
 The service uses a separate API process (`npm start`) and worker (`npm run worker`). Configuration is described in `.env.example`. The container definition and deployment composition are in `Dockerfile` and `deploy/compose.yml`. PostgreSQL 18 and Node.js 24 container bases are pinned by digest. Production configuration requires an HTTPS Cloudflare R2 endpoint.
 
 Read the [service contract](docs/architecture/service.md) for authentication, endpoints, job semantics, and operational limits, and the [architecture decisions](docs/architecture/README.md) for component boundaries.

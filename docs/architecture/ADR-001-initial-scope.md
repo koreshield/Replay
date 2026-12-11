@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. The local synthetic milestone is implemented and tested. Fresh model execution and deployment are not included.
+Accepted. The deterministic engine milestone is implemented and tested. ADR-003 adds service deployment. Fresh model execution remains separate.
 
 ## Context
 

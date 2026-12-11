@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for implementation. Live deployment has not been verified.
+Implemented. The API and worker have been validated against PostgreSQL 18 and Cloudflare R2, including an authenticated external request and restoration of an R2-downloaded database backup.
 
 ## Context
 
