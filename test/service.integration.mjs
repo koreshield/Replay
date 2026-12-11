@@ -1,3 +1,4 @@
+import { ReplayClient } from '../dist/client.js';
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 import { createServer } from 'node:http';
@@ -126,7 +127,7 @@ test('concurrent workers cannot claim the same live lease and stale workers cann
   assert.notEqual(recovered.lease_token, first.lease_token);
   assert.equal(await repository.complete(first, 'stale', 'a'.repeat(64)), false);
   await repository.fail(recovered, 'temporary', false);
-  await pool.query("UPDATE runs SET available_at=now() WHERE id=$1", [first.id]);
+  await pool.query("UPDATE runs SET available_at=now()-interval '1 second' WHERE id=$1", [first.id]);
   await workOnce(repository, store);
   assert.equal((await repository.find(owner.id, first.id)).status, 'succeeded');
 });
@@ -164,7 +165,7 @@ test('storage failures cannot acknowledge uploads or lose queued work', async ()
     await workOnce(repository, store);
     assert.equal((await repository.find(owner.id, created.json().id)).status, 'queued');
   } finally { storageUnavailable = false; }
-  await pool.query('UPDATE runs SET available_at=now() WHERE id=$1', [created.json().id]);
+  await pool.query("UPDATE runs SET available_at=now()-interval '1 second' WHERE id=$1", [created.json().id]);
   await workOnce(repository, store);
   assert.equal((await repository.find(owner.id, created.json().id)).status, 'succeeded');
 });
@@ -240,4 +241,23 @@ test('workspace queue capacity and cursor pagination remain bounded', async () =
   assert.equal(second.runs.length, 50);
   assert.equal(new Set([...first.runs, ...second.runs].map(run => run.id)).size, 100);
   await pool.query("UPDATE runs SET status='failed',error_code='test_finished' WHERE workspace_id=$1", [owner.id]);
+});
+
+
+test('integration client submits idempotently and verifies a comparison report', async () => {
+  const owner = await workspace();
+  const baseUrl = await api.listen({ host: '127.0.0.1', port: 0 });
+  const client = new ReplayClient({ baseUrl, token: owner.token, allowLoopbackHttp: true });
+  const input = { bundle: fixture, candidate, baseline, idempotencyKey: randomUUID() };
+  const first = await client.submit(input);
+  const repeated = await client.submit(input);
+  assert.equal(first.id, repeated.id);
+  await workOnce(repository, store);
+  const finished = await client.getRun(first.id);
+  assert.equal(finished.status, 'succeeded');
+  const report = await client.getReport(first.id, input);
+  assert.equal(report.status, 'regression-demonstrated');
+  const outsider = await workspace();
+  const other = new ReplayClient({ baseUrl, token: outsider.token, allowLoopbackHttp: true });
+  await assert.rejects(other.getRun(first.id), error => error.status === 404);
 });

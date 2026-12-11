@@ -7,5 +7,7 @@ Replay has a deterministic engine, CLI, authenticated API, and background worker
 - [ADR-003: Production service storage](ADR-003-service-storage.md).
 - [Incident contract and library API](contract.md).
 - [Service contract](service.md).
+- [Server-side client](client.md).
+- [ADR-004: Server-side integration client](ADR-004-service-client.md).
 
 No raw customer data, credentials, session cookies, or production traces belong in fixtures or uploads. Redaction is explicit and reviewable. Bundles are untrusted data. Preserve their event order and declare missing evidence. Recorded playback must never be labeled as a new model execution.
