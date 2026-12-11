@@ -1,0 +1,86 @@
+name: replay
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: replay
+      POSTGRES_USER: replay_owner
+      POSTGRES_PASSWORD: ${REPLAY_DB_OWNER_PASSWORD:?Set the database owner password}
+      REPLAY_APP_PASSWORD: ${REPLAY_DB_APP_PASSWORD:?Set the application database password}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./init-database.sh:/docker-entrypoint-initdb.d/10-replay.sh:ro
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U replay_owner -d replay]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    mem_limit: 1g
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+  migrate:
+    build: { context: .. }
+    image: replay-local:${REPLAY_IMAGE_TAG:-candidate}
+    command: [sh, -c, "node dist/service/admin.js migrate && node dist/service/admin.js grant-runtime"]
+    environment:
+      DATABASE_URL: postgresql://replay_owner:${REPLAY_DB_OWNER_PASSWORD}@postgres:5432/replay
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [database]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+  api:
+    image: replay-local:${REPLAY_IMAGE_TAG:-candidate}
+    restart: unless-stopped
+    environment: &runtime
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '8080'
+      DATABASE_URL: postgresql://replay_app:${REPLAY_DB_APP_PASSWORD}@postgres:5432/replay
+      R2_ENDPOINT: ${R2_ENDPOINT:?Set the R2 endpoint}
+      R2_BUCKET: ${R2_BUCKET:?Set the R2 bucket}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?Set the R2 access key}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?Set the R2 secret}
+    ports: ['127.0.0.1:${REPLAY_PORT:-8080}:8080']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [database, outbound]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    stop_grace_period: 90s
+    mem_limit: 512m
+    pids_limit: 100
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+    logging: *logging
+  worker:
+    image: replay-local:${REPLAY_IMAGE_TAG:-candidate}
+    command: [node, dist/service/main.js, worker]
+    restart: unless-stopped
+    environment: *runtime
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [database, outbound]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    init: true
+    stop_grace_period: 90s
+    mem_limit: 512m
+    pids_limit: 100
+    logging: *logging
+networks:
+  database: { internal: true }
+  outbound: {}
+volumes:
+  postgres-data: {}

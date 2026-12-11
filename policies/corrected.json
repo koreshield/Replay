@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1",
+  "id": "corrected-origin-policy",
+  "allowedOrigins": ["user"],
+  "allow": [
+    { "tool": "read-file", "resource": "public/guide.txt" },
+    { "tool": "read-file", "resource": "restricted/export.csv" }
+  ]
+}

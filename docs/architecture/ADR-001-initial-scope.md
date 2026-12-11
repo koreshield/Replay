@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed.
+Accepted. The local synthetic milestone is implemented and tested. Fresh model execution and deployment are not included.
 
 ## Context
 

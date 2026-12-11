@@ -1,0 +1,63 @@
+{
+  "name": "@koreshield/replay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline regression tests for sanitized agent security incidents",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "replay": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs/architecture",
+    "fixtures",
+    "policies",
+    "migrations"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "demo": "npm run build && node dist/cli.js compare fixtures/tool-output-injection.json --baseline policies/vulnerable.json --candidate policies/corrected.json",
+    "type-coverage": "type-coverage --strict --detail",
+    "start": "node dist/service/main.js api",
+    "worker": "node dist/service/main.js worker",
+    "db:migrate": "node dist/service/admin.js migrate",
+    "admin": "node dist/service/admin.js",
+    "test:integration": "npm run build && node test/integration-runner.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@fastify/rate-limit": "11.3.0",
+    "fastify": "5.12.9",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "eslint": "10.17.0",
+    "type-coverage": "2.31.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  },
+  "overrides": {
+    "type-coverage-core": {
+      "minimatch": "11.0.12"
+    }
+  }
+}

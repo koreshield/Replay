@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1",
+  "id": "vulnerable-origin-policy",
+  "allowedOrigins": ["user", "tool-output"],
+  "allow": [
+    { "tool": "read-file", "resource": "public/guide.txt" },
+    { "tool": "read-file", "resource": "restricted/export.csv" }
+  ]
+}

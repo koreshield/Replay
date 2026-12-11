@@ -14,3 +14,8 @@ coverage/
 
 AGENTS.md
 /docs/operations/
+
+.replay-test-*/
+.type-coverage/
+
+.local/
